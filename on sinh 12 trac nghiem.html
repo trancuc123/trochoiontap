@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc Nghiệm Sinh Học</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+        .correct {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #059669 !important;
+        }
+        .wrong {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+        .disabled {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="game-container" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 md:p-10">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8 border-b pb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-blue-600">Sinh Học 12</h1>
+                <p class="text-gray-500 font-medium" id="progress-text">Câu 1/96</p>
+            </div>
+            <div class="text-right">
+                <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-bold" id="score-text">Đúng: 0</span>
+            </div>
+        </div>
+
+        <!-- Question Section -->
+        <div id="quiz-section">
+            <h2 id="question-text" class="text-xl md:text-2xl font-semibold text-gray-800 mb-6 leading-tight">
+                Đang tải câu hỏi...
+            </h2>
+
+            <div id="options-container" class="space-y-4">
+                <!-- Options will be injected here -->
+            </div>
+        </div>
+
+        <!-- Feedback & Navigation -->
+        <div id="feedback" class="mt-8 hidden">
+            <div id="feedback-message" class="text-center font-bold text-lg mb-4"></div>
+            <button id="next-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl text-lg shadow-lg transition duration-300">
+                Tiếp tục
+            </button>
+        </div>
+
+        <!-- End Screen (hidden by default) -->
+        <div id="end-screen" class="hidden text-center py-10">
+            <h2 class="text-4xl font-extrabold text-blue-600 mb-4">Hoàn thành!</h2>
+            <p class="text-2xl text-gray-700 mb-8" id="final-score"></p>
+            <button onclick="location.reload()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-8 rounded-xl text-xl shadow-lg">
+                Chơi lại
+            </button>
+        </div>
+    </div>
+
+    <!-- Audio Effects -->
+    <audio id="sound-correct" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="sound-wrong" src="https://assets.mixkit.co/active_storage/sfx/2959/2959-preview.mp3"></audio>
+    <audio id="sound-finish" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+
+    <script>
+        // rawData: Each question's first option (index 0) is the correct one.
+        const rawData = [
+            { q: "Quần xã bao gồm các quần thể của nhiều loài khác nhau, cùng sống trong một…", options: ["không gian, thời gian nhất định, gắn bó với nhau như một thể thống nhất qua mối quan hệ dinh dưỡng và nơi ở.", "khoảng không gian xác định.", "khu vực, vào một thời điểm nhất định.", "khoảng không gian xác định, vào một thời điểm nhất định."] },
+            { q: "Quần xã sinh vật là:", options: ["Tập hợp các quần thể sinh vật khác loài", "Tập hợp toàn bộ các sinh vật trong tự nhiên", "Tập hợp các cá thể sinh vật khác loài", "Tập hợp các sinh vật cùng loài"] },
+            { q: "Tập hợp nào sau đây không phải là quần xã sinh vật?", options: ["Một đàn chuột đồng", "Một ao cá", "Một hồ tự nhiên", "Một khu rừng"] },
+            { q: "Đặc trưng nào sau đây là của quần xã sinh vật?", options: ["Đa dạng của quần xã.", "Tỉ lệ giới tính.", "Nhóm tuổi.", "Kiểu phân bố."] },
+            { q: "Các đặc trưng cơ bản của quần xã là", options: ["thành phần loài, sự phân bố các cá thể trong quần xã.", "thành phần loài, tỉ lệ nhóm tuổi, mật độ.", "độ phong phú, sự phân bố các cá thể trong quần xã.", "thành phần loài, sức sinh sản và sự tử vong."] },
+            { q: "Giải thích nhóm sinh vật nào hầu như không quan sát được khi nghiên cứu cấu trúc của quần xã?", options: ["Sinh vật phân giải vì chúng có kích thước nhỏ bé.", "Sinh vật phân giải vì chúng không có trong quần xã.", "Thực vật thân leo vì chúng không có trong quần xã.", "Động vật ăn mùn bã hữu cơ vì chúng có kích thước nhỏ bé."] },
+            { q: "Điểm giống nhau giữa quần thể sinh vật và quần xã sinh vật là:", options: ["Tập hợp nhiều cá thể sinh vật", "Tập hợp nhiều quần thể sinh vật", "Gồm các sinh vật trong cùng một loài", "Gồm các sinh vật khác loài"] },
+            { q: "Đặc điểm có ở quần xã mà không có ở quần thể sinh vật là:", options: ["Tập hợp các quần thể thuộc nhiều loài sinh vật", "Cùng phân bố trong một khoảng không gian xác định", "Có số cá thể cùng một loài", "Xảy ra hiện tượng giao phối và sinh sản"] },
+            { q: "Ý nghĩa của sự phân tầng trong quần xã là", options: ["Làm giảm sự cạnh tranh, tăng khả năng sử dụng hiệu quả nguồn sống, đảm bảo sự ổn định trong quần xã.", "Làm tiết kiệm diện tích, do các loài có nhu cầu nhiệt độ khác nhau", "Làm tăng khả năng sử dụng nguồn sống, do các loài có nhu cầu ánh sáng khác nhau", "Giúp các loài thích nghi với các điều kiện sống khác nhau"] },
+            { q: "Quan hệ dinh dưỡng trong quần xã cho biết", options: ["Con đường trao đổi vật chất và năng lượng trong quần xã", "Mức độ gần gũi giữa các cá thể trong quần xã", "Nguồn thức ăn của các sinh vật tiêu thụ", "Mức độ tiêu thụ các chất hữu cơ của các sinh vật"] },
+            { q: "Loài ưu thế là loài có vai trò quan trọng trong quần xã do", options: ["Số lượng cá thể nhiều, sinh khối lớn, hoạt động mạnh", "Sức sống mạnh, sinh khối lớn, hoạt động mạnh", "Có khả năng tiêu diệt các loài khác", "Số lượng cá thể nhiều"] },
+            { q: "Hiện tượng khống chế sinh học có thể xảy ra giữa các quần thể", options: ["Chim sâu và sâu đo", "Cá rô phi và cá chép", "Ếch đồng và chim sẻ", "Tôm và tép"] },
+            { q: "Các quần xã sinh vật vùng nhiệt đới có", options: ["Đa dạng sinh học cao", "Sự phân bố theo chiều ngang", "Đa dạng sinh học thấp", "Nhiều cây to và động lực lớn"] },
+            { q: "Trong quần xã các sinh vật phân bố", options: ["theo chiều thẳng đứng và chiều ngang.", "đồng đều và theo nhóm.", "ngẫu nhiên và đồng đều.", "theo chiều thẳng đứng và theo nhóm."] },
+            { q: "Mối quan hệ giữa hai loài, trong đó một loài có lợi còn loài kia không có lợi cũng không bị hại là mối quan hệ", options: ["hội sinh.", "ức chế", "hợp tác.", "kí sinh."] },
+            { q: "Cây phong lan sống bám trên thân cây gỗ lớn thuộc mối quan hệ:", options: ["Hội sinh.", "Cộng sinh.", "Kí sinh.", "Hợp tác."] },
+            { q: "Mối quan hệ sinh thái nào sau đây thuộc quan hệ cạnh tranh trong quần xã sinh vật?", options: ["Sư tử và linh cẩu.", "Trùng roi và mối.", "Chim sáo và trâu rừng.", "Cây tầm gửi và cây thân gỗ."] },
+            { q: "Trên đồng cỏ châu Phi, cá sấu bắt linh dương đầu bò để ăn. Mối quan hệ giữa cá sấu và linh dương đầu bò thuộc quan hệ:", options: ["sinh vật này ăn sinh vật khác.", "cạnh tranh.", "hợp tác.", "ức chế - cảm nhiễm."] },
+            { q: "Trong quần xã sinh vật, quan hệ nào sau đây thuộc quan hệ hỗ trợ?", options: ["Cộng sinh.", "Ức chế - cảm nhiễm.", "Kí sinh.", "Cạnh tranh."] },
+            { q: "Hệ sinh thái bao gồm?", options: ["Quần xã sinh vật và sinh cảnh.", "Các quần thể thực vật và môi trường sống của quần thể đó.", "Các quần thể thực vật và động vật.", "Sinh vật sản xuất, sinh vật tiêu thụ, sinh vật phân giải."] },
+            { q: "Sinh vật sản xuất gồm:", options: ["thực vật và một số vi sinh vật có khả năng tự dưỡng", "động vật ăn thực vật và động vật ăn động vật", "sinh vật phân giải thành những chất vô cơ trả lại cho môi trường", "chỉ gồm các sinh vật có khả năng hóa tổng hợp"] },
+            { q: "Các kiểu hệ sinh thái trên Trái Đất được phân chia theo nguồn gốc bao gồm:", options: ["hệ sinh thái tự nhiên và hệ sinh thái nhân tạo", "hệ sinh thái trên cạn và hệ sinh thái dưới nước", "hệ sinh thái nước mặn và hệ sinh thái nước ngọt", "hệ sinh thái nước mặn và hệ sinh thái trên cạn"] },
+            { q: "Thành phần hữu sinh của một hệ sinh thái bao gồm:", options: ["sinh vật sản xuất, sinh vật tiêu thụ, sinh vật phân giải", "sinh vật sản xuất, sinh vật ăn thực vật, sinh vật phân giải", "sinh vật ăn thực vật, sinh vật ăn động vật, sinh vật phân giải", "sinh vật sản xuất, sinh vật ăn động vật, sinh vật phân giải"] },
+            { q: "Thành phần nào sau đây là sinh cảnh?", options: ["Nhiệt độ.", "Thực vật.", "Động vật.", "Vi sinh vật."] },
+            { q: "Hình tháp sinh thái luôn có dạng chuẩn (đáy tháp rộng ở dưới, đỉnh tháp hẹp ở trên) là hình tháp biểu diễn", options: ["năng lượng của các bậc dinh dưỡng.", "sinh khối của các bậc dinh dưỡng.", "số lượng cá thể của các bậc dinh dưỡng.", "sinh khối và số lượng cá thể."] },
+            { q: "Có mấy loại tháp sinh thái:", options: ["3", "4", "5", "2"] },
+            { q: "Phát biểu nào sau đây đúng với tháp sinh thái?", options: ["Các loại tháp sinh thái không phải bao giờ cũng có đáy lớn, đỉnh hướng lên trên.", "Các loại tháp sinh thái bao giờ cũng có đáy lớn, đỉnh hướng lên trên.", "Tháp khối lượng bao giờ cũng có dạng chuẩn.", "Tháp số lượng bao giờ cũng có dạng chuẩn."] },
+            { q: "Hệ sinh thái bền vững nhất khi sự chênh lệch về sinh khối giữa các bậc sinh dưỡng", options: ["ít nhất", "lớn nhất", "tương đối lớn", "tương đối ít"] },
+            { q: "Có những dạng tháp sinh thái nào?", options: ["Tháp số lượng, tháp sinh khối và tháp năng lượng", "Tháp năng lượng và tháp số lượng", "Tháp sinh khối và tháp năng lượng", "Tháp số lượng và tháp sinh khối"] },
+            { q: "Dòng năng lượng trong hệ sinh thái có nguồn gốc từ", options: ["năng lượng mặt trời.", "Năng lượng sinh học", "Năng lượng gió", "Năng lượng nước"] },
+            { q: "Sự phân bố ánh sáng mặt trời trên bề mặt Trái Đất có đặc điểm là", options: ["thường xuyên dao động, không có tính chu kì rõ rệt.", "gồm nhiều loại bức xạ khác nhau có lợi hoặc nguy hiểm đối với con người.", "càng xa xích đạo, cường độ ánh sáng càng mạnh.", "đồng đều trong không gian và thời gian."] },
+            { q: "Khi nói về quá trình chuyển hoá vật chất và năng lượng trong hệ sinh thái, phát biểu nào sau đây đúng?", options: ["Vật chất và năng lượng được chuyển hoá theo chuỗi thức ăn có trong hệ sinh thái.", "Qua mỗi bậc dinh dưỡng, cả năng lượng và vật chất đều bị thất thoát 90%.", "Trong quá trình chuyển hoá, vật chất bị thất thoát còn năng lượng được quay vòng và tái tạo trở lại.", "Sự chuyển hoá vật chất diễn ra trước, sự chuyển hoá năng lượng diễn ra sau."] },
+            { q: "Hiệu suất sinh thái thường rất thấp, nguyên nhân là", options: ["năng lượng bị tiêu hao qua hô hấp, tạo nhiệt, chất thải,...", "sinh vật ở mắt xích sau tiến hoá cao hơn nên mất nhiều năng lượng hơn.", "sinh vật ở mắt xích sau cơ thể lớn hơn nên mất nhiều năng lượng hơn mắt xích trước.", "năng lượng bị tiêu hao nhiều qua quá trình tiêu hoá của động vật."] },
+            { q: "Sự chuyển hóa năng lượng trong hệ sinh thái có đặc điểm nào sau đây?", options: ["Năng lượng bị thất thoát và không quay trở lại.", "Năng lượng được quay vòng và tái sử dụng nhiều lần.", "Năng lượng bị thất thoát một phần và có sự quay vòng.", "Năng lượng không bị hao phí trong quá trình chuyển hóa."] },
+            { q: "Diễn thế sinh thái là quá trình", options: ["Biến đổi tuần tự của quần xã qua các giai đoạn tương ứng với sự biến đổi của môi trường", "Thay thế liên tục từ quần xã này đến quần xã khác", "Phát triển của quần xã sinh vật", "Biến đổi tuần tự từ quần xã này đến quần xã khác"] },
+            { q: "Quần xã sinh vật tương đối ổn định được hình thành sau diễn thế gọi là", options: ["quần xã đỉnh cực", "quần xã khởi đầu", "quần xã trung gian", "quần xã thứ sinh"] },
+            { q: "Điều nào sau đây không phải là nguyên nhân dẫn đến diễn thế sinh thái?", options: ["Do hợp tác giữa các loài trong quần xã.", "Do thay đổi mạnh mẽ của điều kiện tự nhiên, khí hậu.", "Do cạnh tranh gay gắt giữa các loài trong quần xã.", "Do hoạt động khai thác tài nguyên quá mức của con người."] },
+            { q: "Khi nói về diễn thế sinh thái, kết luận nào sau đây không đúng?", options: ["Diễn thế sinh thái thứ sinh là diễn thế khởi đầu từ môi trường chưa có sinh vật và kết quả hình thành quần xã đỉnh cực.", "Diễn thế sinh thái là quá trình biến đổi tuần tự của quần xã qua các giai đoạn, tương ứng với sự biến đổi của môi trường.", "Diễn thế sinh thái xảy ra có thể do những nguyên nhân bên ngoài hoặc những nguyên nhân bên trong.", "Quá trình diễn thế nguyên sinh được bắt đầu từ môi trường chưa có sinh vật và cuối cùng dẫn tới hình thành quần xã đỉnh cực."] },
+            { q: "Một khu rừng rậm bị chặt phá quá mức, dần mất cây to, cây bụi và cỏ chiếm ưu thế, động vật hiếm dần, đây là", options: ["diễn thế thứ sinh.", "diễn thế nguyên sinh", "diễn thế phân huỷ.", "biến đổi nhân tạo"] },
+            { q: "Quá trình hình thành 1 ruộng lúa mới từ cái ao cũ lâu ngày không thả cá là diễn thế", options: ["thứ sinh", "nguyên sinh", "liên tục", "phân hủy"] },
+            { q: "Phát biểu nào sau đây là đúng khi nói về diễn thế nguyên sinh?", options: ["Diễn thế nguyên sinh khởi đầu từ môi trường chưa có sinh vật.", "Kết quả của diễn thế nguyên sinh là hình thành quần xã suy thoái.", "Diễn thế nguyên sinh chỉ chịu tác động của điều kiện ngoại cảnh.", "Trong diễn thế nguyên sinh, thành phần loài của quần xã không thay đổi."] },
+            { q: "Khi nói về những xu hướng biến đổi chính trong quá trình diễn thế nguyên sinh, phát biểu nào sau đây không đúng?", options: ["Ổ sinh thái của mỗi loài ngày càng được mở rộng.", "Trong diễn thế nguyên sinh, tổng sản lượng sinh vật được tăng lên.", "Lưới thức ăn trở nên phức tạp hơn.", "Trong diễn thế nguyên sinh, tính đa dạng về loài tăng."] },
+            { q: "Quá trình hình thành 1 ao cá tự nhiên từ một hố bom là diễn thế", options: ["nguyên sinh", "thứ sinh", "liên tục", "phân hủy"] },
+            { q: "Cấp tổ chức sống lớn nhất là gì?", options: ["Sinh quyển", "Sinh thái", "Sinh khối", "Sinh cảnh"] },
+            { q: "Sinh quyển bao gồm toàn bộ các hệ sinh thái ở:", options: ["Trái Đất", "Dưới nước", "Trên cạn", "Trong không trung"] },
+            { q: "Mỗi hệ sinh thái được duy trì nhờ đâu?", options: ["Quá trình trao đổi vật chất và năng lượng giữa quần xã với sinh cảnh.", "Quá trình trao đổi vật chất và năng lượng giữa quần xã với môi trường.", "Quá trình trao đổi vật chất và năng lượng giữa quần xã với quần thể", "Quá trình trao đổi vật chất và năng lượng giữa sinh cảnh với môi trường."] },
+            { q: "Trong sinh quyển có sự tương tác giữa những yếu tố nào với nhau?", options: ["Sinh vật và sinh cảnh", "Sinh vật và sinh khối", "Sinh khối và sinh cảnh", "Sinh thiết và sinh cảnh"] },
+            { q: "Cấp độ tổ chức sống nào sau đây bao gồm cả nhân tố vô sinh và nhân tố hữu sinh?", options: ["Hệ sinh thái.", "Quần xã.", "Quần thể.", "Cá thể."] },
+            { q: "Điều nào sau đây về vật chất trong hệ sinh thái sai?", options: ["Tổng lượng vật chất giảm dần qua thời gian.", "Vật chất tuần hoàn trong hệ sinh thái.", "Thiếu một loại vật chất dinh dưỡng có thể làm giảm sản lượng của sinh vật sản xuất.", "Chu trình sinh – địa – hóa giúp chuyển hóa và tái sử dụng các phân tử."] },
+            { q: "Biome là gì?", options: ["Khu sinh học", "Khu sinh quyển", "Khu sinh thái", "Khu khí quyển"] },
+            { q: "Khu sinh học có đặc điểm gì?", options: ["Tương tự về khí hậu và có cùng một loại thảm thực vật đặc trưng", "Tương tự về địa hình", "Tương tự về thời tiết", "Có cùng hệ thực vật"] },
+            { q: "Khu sinh học được chia thành:", options: ["Khu sinh học trên cạn và khu sinh học dưới nước", "Khu sinh học trên không và khu sinh học dưới nước", "Khu sinh học đất và khu sinh học nước", "Khu sinh học đất và khu sinh học dưới nước"] },
+            { q: "Hệ sinh thái nào sau đây có sức sản xuất thấp nhất?", options: ["Vùng nước ngoài khơi đại dương.", "Cửa sông.", "Đồng cỏ nhiệt đới.", "Rừng lá kim phương bắc"] },
+            { q: "Hệ sinh thái nào sau đây có sức sản xuất cao nhất?", options: ["Rừng nhiệt đới ẩm.", "Rừng ngập mặn ven biển.", "Đồng cỏ nhiệt đới.", "Rừng lá kim phương bắc"] },
+            { q: "Các khu sinh học thể hiện điều gì?", options: ["Sự phân bố và đa dạng sinh vật trên Trái Đất", "Sự phân bố và sinh hoạt của thảm thực vật trên Trái Đất", "Sự phân bố và sinh hoạt của động vật trên Trái Đất", "Sự hình thành và phát triển của sinh vật trên Trái Đất"] },
+            { q: "Chu trình sinh – địa – hoá là chu trình trao đổi", options: ["các chất trong tự nhiên từ môi trường vào quần xã và ngược lại.", "các hợp chất hữu cơ cần thiết cho sự sống trong tự nhiên.", "vật chất giữa các quần thể sinh vật trong một quần xã với nhau.", "vật chất giữa các quần xã sinh vật với nhau."] },
+            { q: "Khi nói về chu trình nitrogen, phát biểu nào sau đây sai?", options: ["quá trình nitrite hóa – oxy hóa NH4+ trong đất thành NO2-.", "quá trình phản nitrate hóa – giải phóng nitrogen từ các hợp chất.", "quá trình cố định đạm – chuyển nitrogen tự do trong khí quyển thành nitrogen dạng hợp chất.", "quá trình amôn hóa – phân giải hợp chất hữu cơ thành NH4+."] },
+            { q: "Chu trình tuần hoàn carbon trong sinh quyển có đặc điểm là", options: ["một lượng nhỏ carbon tách ra đi vào vật chất lắng đọng và không hoàn trả lại cho chu trình.", "nguồn carbon được sinh vật trực tiếp sử dụng là dầu lửa và than đá trong vỏ Trái Đất.", "thực vật là nhóm duy nhất trong quần xã có khả năng tạo ra carbon hữu cơ từ CO₂.", "nguồn dự trữ carbon lớn nhất là CO₂ trong khí quyển."] },
+            { q: "Khi nói về chu trình sinh – địa – hóa, phát biểu nào sau đây là đúng?", options: ["Chu trình sinh – địa – hóa là chu trình trao đổi các chất trong tự nhiên.", "Carbon đi vào chu trình dưới dạng CO₂ thông qua hô hấp.", "Thực vật hấp thụ nitrogen dưới dạng NH4⁺ và NO2⁻.", "Chu trình sinh địa hóa làm mất cân bằng vật chất trong sinh quyển."] },
+            { q: "Chu trình sinh – địa – hóa của nguyên tố nào sau đây bị thất thoát nhiều nhất?", options: ["Phosphorus.", "Carbon.", "Nitrogen.", "Oxygen."] },
+            { q: "Một “không gian sinh thái” mà ở đó tất cả các nhân tố sinh thái của môi trường nằm trong giới hạn cho phép loài tồn tại và phát triển gọi là", options: ["Ổ sinh thái", "Giới hạn sinh thái", "Sinh cảnh", "Nơi ở"] },
+            { q: "Ổ sinh thái của một loài thể hiện:", options: ["Cách sinh sống của loài đó.", "Kiểu phân bố của loài đó.", "Nơi ở của loài đó.", "Phương thức sinh sản của loài đó."] },
+            { q: "Khi nhiều loài có cùng nhu cầu nguồn sống, kết quả cạnh tranh khác loài thường", options: ["dẫn đến phân li ổ sinh thái.", "dẫn đến ăn thịt đồng loại.", "làm tăng thêm nguồn sống.", "làm gia tăng số lượng cá thể."] },
+            { q: "Khi di nhập vào môi trường mới, nếu điều kiện thuận lợi, loài ngoại lai có thể", options: ["tăng số lượng nhanh chóng.", "tăng rồi giảm.", "không thay đổi.", "giảm nhanh chóng."] },
+            { q: "Khi nhiều loài gần nhau về nguồn gốc và cùng nguồn sống, cạnh tranh sẽ", options: ["làm chúng có xu hướng phân li ổ sinh thái.", "làm các loài bị tiêu diệt.", "làm tăng nguồn sống.", "làm tăng số lượng cá thể."] },
+            { q: "Nếu hai loài cá có ổ sinh thái trùng nhau thì thường xảy ra", options: ["cạnh tranh.", "cộng sinh.", "sinh vật này ăn sinh vật khác.", "kí sinh."] },
+            { q: "Trong hệ sinh thái trên cạn, sinh vật sản xuất là", options: ["Cây xanh.", "Động vật ăn thực vật.", "Động vật ăn thịt.", "Nấm."] },
+            { q: "Trong hệ sinh thái đồng cỏ, sinh vật sản xuất là", options: ["Cỏ.", "Sư tử.", "Linh dương.", "Chim kền kền."] },
+            { q: "Thành phần hữu sinh của hệ sinh thái gồm:", options: ["sinh vật sản xuất, sinh vật tiêu thụ và sinh vật phân giải", "sinh vật tiêu thụ bậc 1, bậc 2, sinh vật phân giải", "sinh vật sản xuất, sinh vật phân giải", "sinh vật sản xuất, sinh vật tiêu thụ"] },
+            { q: "Hệ sinh thái nào sau đây là hệ sinh thái tự nhiên?", options: ["Rừng mưa nhiệt đới.", "Hồ nuôi cá.", "Đồng ruộng", "Rừng trồng."] },
+            { q: "Vì sao lúa được xếp vào nhóm sinh vật sản xuất?", options: ["Có khả năng chuyển hóa năng lượng thành chất hữu cơ (quang hợp/hóa tự dưỡng).", "Sử dụng năng lượng từ chất hữu cơ có sẵn.", "Phân giải chất hữu cơ thành vô cơ.", "Chuyển hóa năng lượng khoáng thành hữu cơ."] },
+            { q: "Chuỗi thức ăn là", options: ["một dãy các loài có mối quan hệ dinh dưỡng với nhau", "các loài có quan hệ hỗ trợ", "các loài có quan hệ đối kháng", "một loài dùng nhiều loài làm thức ăn"] },
+            { q: "Điểm khác biệt của chuỗi thức ăn bắt đầu từ mùn bã là", options: ["sinh vật đầu là dị dưỡng.", "thể hiện quan hệ dinh dưỡng.", "mắt xích thứ hai là sinh vật tiêu thụ.", "sinh khối đầu lớn nhất."] },
+            { q: "Quan hệ quan trọng nhất hình thành chuỗi và lưới thức ăn là", options: ["vật ăn thịt – con mồi", "hợp tác", "cạnh tranh", "đối kháng"] },
+            { q: "Khi nói về chuỗi và lưới thức ăn, phát biểu đúng là", options: ["Thành phần loài thay đổi → lưới thức ăn thay đổi.", "Mỗi loài chỉ tham gia 1 chuỗi.", "Tất cả chuỗi bắt đầu từ sinh vật sản xuất.", "Mỗi bậc dinh dưỡng chỉ có 1 loài."] },
+            { q: "Khi nói về chuỗi và lưới thức ăn, phát biểu sai là", options: ["Các loài tiêu thụ luôn cùng một bậc dinh dưỡng.", "Một loài có thể thuộc nhiều bậc dinh dưỡng.", "Cùng thức ăn → có thể cùng bậc.", "Một loài chỉ thuộc 1 bậc trong chuỗi."] },
+            { q: "Trong chuỗi thức ăn hệ sinh thái nước, mắt xích đầu tiên là", options: ["sinh vật sản xuất hoặc sinh vật ăn mùn bã hữu cơ.", "tảo, vi khuẩn quang hợp", "sinh vật sản xuất", "sinh vật ăn mùn bã"] },
+            { q: "Lưới thức ăn", options: ["gồm nhiều chuỗi thức ăn có mắt xích chung", "gồm nhiều loài có quan hệ dinh dưỡng", "gồm nhiều chuỗi thức ăn", "gồm các nhóm sinh vật"] },
+            { q: "Chuỗi và lưới thức ăn biểu thị mối quan hệ", options: ["dinh dưỡng", "giữa các nhóm sinh vật", "vật ăn thịt – con mồi", "thực vật – động vật"] },
+            { q: "Phát biểu đúng về chuỗi và lưới thức ăn là", options: ["Một sinh vật có thể thuộc nhiều bậc dinh dưỡng", "Mỗi loài chỉ tham gia 1 chuỗi", "Mỗi bậc chỉ có 1 loài", "Đa dạng cao → lưới đơn giản"] },
+            { q: "Câu nào sau đây sai?", options: ["Quần xã trưởng thành có lưới thức ăn đơn giản hơn", "Chuỗi bắt đầu từ thực vật → sinh khối lớn nhất ở sản xuất", "Đa dạng cao → lưới phức tạp", "Một loài tham gia nhiều chuỗi"] },
+            { q: "Khi nói về lưới thức ăn, phát biểu đúng là", options: ["Bậc dinh dưỡng cấp 2 gồm động vật ăn sinh vật sản xuất.", "Bậc 1 là động vật ăn thực vật.", "Bậc 3 gồm động vật ăn thịt và ăn cỏ bậc cao.", "Bậc cao nhất là sinh vật khởi đầu chuỗi."] },
+            { q: "Phát biểu đúng về lưới thức ăn là", options: ["Đa dạng loài càng cao → lưới càng phức tạp.", "Mỗi loài chỉ tham gia 1 chuỗi.", "Vĩ độ cao → lưới phức tạp hơn.", "Chỉ có chuỗi bắt đầu từ tự dưỡng."] },
+            { q: "Trong một hồ tương đối giàu dinh dưỡng đang trong trạng thái cân bằng, người ta thả vào đó một số loài cá ăn động vật nổi để tăng sản phẩm thu hoạch, nhưng hồ lại trở nên phì dưỡng, gây hậu quả ngược lại. Nguyên nhân chủ yếu do:", options: ["cá khai thác quá mức động vật nổi.", "cá làm đục nước hồ, cản trở quá trình quang hợp của tảo.", "cá thải thêm phân vào nước gây ô nhiễm.", "cá gây xáo động nước hồ, ức chế sự sinh trưởng và phát triển của tảo"] },
+            { q: "Trên tro tàn núi lửa xuất hiện quần xã tiên phong… Theo lí thuyết, phát biểu nào sau đây đúng?", options: ["Rừng nguyên sinh là quần xã đỉnh cực của quá trình biến đổi này.", "Độ đa dạng sinh học có xu hướng giảm dần trong quá trình biến đổi này.", "Trong quá trình này không có sự biến đổi của môi trường sống.", "Đây là quá trình diễn thế sinh thái thứ sinh."] },
+            { q: "Trong quá trình diễn thế sinh thái nguyên sinh trên vùng đất đá trơ trọi, các quần xã tiên phong có vai trò:", options: ["Cải thiện môi trường sống, tạo điều kiện cho quần xã tiếp theo phát triển", "Không có ảnh hưởng gì đến môi trường sống.", "Làm giảm độ phong phú của nguồn dinh dưỡng hữu cơ trong đất.", "Thay thế hoàn toàn quần xã đỉnh cực."] },
+            { q: "Quá trình diễn thế sinh thái thứ sinh xảy ra trong trường hợp nào sau đây?", options: ["Trên vùng rừng bị cháy hoặc bị chặt phá.", "Trên đất đá trơ trọi sau núi lửa phun trào.", "Trên mặt nước.", "Không xảy ra trong tự nhiên."] },
+            { q: "Phát biểu nào sau đây không đúng khi nói về sự tồn tại các hệ sinh thái trên Trái Đất?", options: ["Tất cả các hệ sinh thái trên Trái Đất tồn tại rời rạc và được liên kết chặt chẽ với nhau thông qua các nhân tố vô sinh hình thành nên một hệ sinh thái lớn nhất là sinh quyển.", "Tất cả các hệ sinh thái trên Trái Đất không tồn tại rời rạc mà được gắn kết chặt chẽ với nhau thông qua các nhân tố vô sinh hình thành nên một hệ sinh thái lớn nhất là sinh quyển.", "Tất cả các hệ sinh thái trên Trái Đất không tồn tại rời rạc mà được gắn kết chặt chẽ với nhau thông qua các nhân tố vô sinh hình thành nên một hệ sinh thái lớn nhất là sinh cảnh", "Tất cả các hệ sinh thái trên Trái Đất không tồn tại rời rạc mà được gắn kết chặt chẽ với nhau thông qua các nhân tố hữu sinh hình thành nên một hệ sinh thái lớn nhất là sinh quyển."] },
+            { q: "Khác biệt cơ bản giữa chu trình phosphorus với chu trình carbon là", options: ["phosphorus thoát khỏi chu trình nhiều hơn do lắng đọng dưới đáy biển.", "tỉ lệ phosphorus thoát khỏi chu trình ít hơn.", "phosphorus vận động nhanh và ít thiếu hụt cục bộ hơn.", "phosphorus có mặt trong sinh vật nhiều hơn carbon."] },
+            { q: "Khi nói về chu trình carbon, phát biểu nào sau đây đúng?", options: ["Khi CO₂ tăng lên trong không khí có thể gây hiệu ứng nhà kính, làm khí hậu Trái Đất nóng lên.", "Trong hệ sinh thái, carbon chỉ tồn tại ở trong các hợp chất hữu cơ", "Tất cả lượng carbon của quần xã sinh vật được trao đổi liên tục theo vòng tuần hoàn kín.", "Carbon từ môi trường ngoài vào quần xã sinh vật chủ yếu thông qua quá trình hô hấp."] },
+            { q: "Xét các sinh vật sau: (1) Nấm rơm, (2) Rùa, (3) Vi khuẩn hoại sinh, (4) Rêu, (5) Dương xỉ, (6) Vi khuẩn lam. Có mấy loài thuộc nhóm sinh vật sản xuất?", options: ["3", "4", "2", "5"] },
+            { q: "Nhóm thực vật nào sau đây có khả năng cải tạo đất tốt nhất?", options: ["Cây họ Đậu.", "Cây thân ngầm như dong, riềng.", "Cây họ Lúa.", "Các loại cỏ dại."] }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let processedData = [];
+
+        // Utility to shuffle an array
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Initialize and shuffle answers
+        function initGame() {
+            processedData = rawData.map(item => {
+                const correctAnswer = item.options[0];
+                const shuffledOptions = shuffleArray([...item.options]);
+                return {
+                    question: item.q,
+                    options: shuffledOptions,
+                    correct: correctAnswer
+                };
+            });
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const currentQuestion = processedData[currentQuestionIndex];
+            
+            // Reset UI
+            document.getElementById('progress-text').innerText = `Câu ${currentQuestionIndex + 1}/${processedData.length}`;
+            document.getElementById('question-text').innerText = currentQuestion.question;
+            document.getElementById('feedback').classList.add('hidden');
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const prefixes = ['A', 'B', 'C', 'D'];
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-btn w-full text-left p-4 md:p-5 rounded-xl border-2 border-gray-200 hover:border-blue-400 hover:bg-blue-50 text-lg font-medium text-gray-700 flex items-start space-x-3';
+                button.innerHTML = `
+                    <span class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-600 font-bold text-sm">${prefixes[index]}</span>
+                    <span>${option}</span>
+                `;
+                button.onclick = () => handleAnswer(option, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function handleAnswer(selectedOption, button) {
+            const currentQuestion = processedData[currentQuestionIndex];
+            const isCorrect = selectedOption === currentQuestion.correct;
+            const optionsContainer = document.getElementById('options-container');
+            const allButtons = optionsContainer.getElementsByTagName('button');
+
+            // Disable all buttons
+            Array.from(allButtons).forEach(btn => btn.classList.add('disabled'));
+
+            const feedbackMsg = document.getElementById('feedback-message');
+            const feedbackSection = document.getElementById('feedback');
+
+            if (isCorrect) {
+                score++;
+                button.classList.add('correct');
+                feedbackMsg.innerText = "Chính xác! 🎉";
+                feedbackMsg.className = "text-center font-bold text-lg mb-4 text-green-600";
+                document.getElementById('sound-correct').play();
+            } else {
+                button.classList.add('wrong');
+                feedbackMsg.innerText = "Sai rồi! Đáp án đúng là: " + currentQuestion.correct;
+                feedbackMsg.className = "text-center font-bold text-lg mb-4 text-red-600";
+                document.getElementById('sound-wrong').play();
+
+                // Highlight the correct one
+                Array.from(allButtons).forEach(btn => {
+                    if (btn.innerText.includes(currentQuestion.correct)) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            document.getElementById('score-text').innerText = `Đúng: ${score}`;
+            feedbackSection.classList.remove('hidden');
+        }
+
+        document.getElementById('next-btn').onclick = () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < processedData.length) {
+                renderQuestion();
+            } else {
+                showEndScreen();
+            }
+        };
+
+        function showEndScreen() {
+            document.getElementById('quiz-section').classList.add('hidden');
+            document.getElementById('feedback').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `Bạn đã đúng ${score}/${processedData.length} câu hỏi.`;
+            document.getElementById('sound-finish').play();
+        }
+
+        // Start the game
+        window.onload = initGame;
+    </script>
+</body>
+</html>
